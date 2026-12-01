@@ -1,0 +1,60 @@
+#!/usr/bin/env bash
+# The local gate of record: what must pass before a push. Stops at the first failure.
+#
+# Steps (the repo configures no linter or type checker; CLAUDE.md and ci.yml define the tests):
+#   1. tests: python manage.py test mainapp   (same command and env as .github/workflows/ci.yml)
+#
+# Database: the suite needs PostgreSQL. By default the gate starts a throwaway podman container
+# (postgres:17, loopback, random free port, throwaway credentials) and removes it on exit, so it
+# never touches your dev database or a port another project owns. To use the database from your
+# environment / .env instead:  GATE_USE_ENV_DB=1 scripts/gate
+set -euo pipefail
+
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
+PY=python
+[ -x venv/bin/python ] && PY=venv/bin/python
+
+step() { printf '\n==> %s\n' "$*"; }
+start=$(date +%s)
+
+export SECRET_KEY="${SECRET_KEY:-gate-only-key-not-used-anywhere-else}"
+export DEBUG=False
+export ALLOWED_HOSTS=127.0.0.1,localhost
+# The test client speaks plain HTTP; the DEBUG=False redirect would 301 every request (see ci.yml).
+export SECURE_SSL_REDIRECT=False
+
+container=""
+cleanup() { [ -n "$container" ] && podman rm -f "$container" >/dev/null 2>&1 || true; }
+trap cleanup EXIT
+
+if [ "${GATE_USE_ENV_DB:-0}" = "1" ]; then
+  if [ -f .env ]; then set -a; . ./.env; set +a; fi
+  step "database: from environment (${POSTGRES_HOST:-127.0.0.1}:${POSTGRES_PORT:-5432})"
+else
+  command -v podman >/dev/null || { echo "gate: podman not found (or set GATE_USE_ENV_DB=1)" >&2; exit 1; }
+  if ! podman info >/dev/null 2>&1; then
+    step "starting podman machine"
+    podman machine start >/dev/null 2>&1 || true
+    podman info >/dev/null 2>&1 || { echo "gate: podman is not reachable" >&2; exit 1; }
+  fi
+  port=$("$PY" -I -c 'import socket; s=socket.socket(); s.bind(("127.0.0.1",0)); print(s.getsockname()[1])')
+  pw="gate-$RANDOM$RANDOM"
+  container="tr-gate-pg-$$"
+  step "database: scratch postgres:17 on 127.0.0.1:$port"
+  podman run -d --rm --name "$container" -p "127.0.0.1:$port:5432" \
+    -e POSTGRES_DB=my_database -e POSTGRES_USER=admin -e POSTGRES_PASSWORD="$pw" \
+    docker.io/library/postgres:17 >/dev/null
+  export POSTGRES_DB=my_database POSTGRES_USER=admin POSTGRES_PASSWORD="$pw" \
+         POSTGRES_HOST=127.0.0.1 POSTGRES_PORT="$port"
+  for _ in $(seq 1 60); do
+    podman exec "$container" pg_isready -h 127.0.0.1 -U admin -d my_database >/dev/null 2>&1 && break
+    sleep 1
+  done
+  podman exec "$container" pg_isready -h 127.0.0.1 -U admin -d my_database >/dev/null 2>&1 \
+    || { echo "gate: scratch postgres did not become ready" >&2; exit 1; }
+fi
+
+step "tests: python manage.py test mainapp"
+"$PY" manage.py test mainapp
+
+printf '\ngate: PASS (%ss)\n' "$(( $(date +%s) - start ))"

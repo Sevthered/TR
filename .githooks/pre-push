@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+# Blocks the push when the local gate fails. Enable with: git config core.hooksPath .githooks
+exec "$(git rev-parse --show-toplevel)/scripts/gate"
