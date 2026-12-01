@@ -1,0 +1,2 @@
+# Gitignored files Claude Code copies into each new worktree (atlas #88 E5).
+.env
