@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Django 5.2 app (`mainapp` + `tr_webpage`). Only what cannot be found in the code lives here; path-scoped rules are in `.claude/rules/` (`backend.md`, `frontend.md`, `csv-import.md`) and load when you touch those files. Full pre-cap text of this file: `wiki/meta/claude-md-full-2026-08-21.md`.
+Django 5.2 app (`mainapp` + `tr_webpage`). Only what cannot be found in the code lives here; path-scoped rules are in `.claude/rules/` (`backend.md`, `frontend.md`, `csv-import.md`, `scope.md`) and load when you touch those files. Full pre-cap text of this file: `wiki/meta/claude-md-full-2026-08-21.md`.
 
 ## Commands
 
@@ -73,5 +73,4 @@ Secrets come from the environment: `SECRET_KEY` is required (raises if unset), `
 `wiki/` holds the project wiki (immutable sources under `.raw/`). Read `wiki/hot.md` first, then `wiki/index.md`, then individual pages; stop as soon as you have enough. **Do not** read the wiki for general Django or Python questions, or for anything visible in the files you have open. `wiki/findings/` holds the reasoning behind the auth decorators, CSP, rate limits and audit log — read it to avoid undoing a deliberate decision.
 
 - `[[Page-Name]]` citations inside `wiki/findings/` point at the **Tech-Books** vault (`~/Obsidian/Tech-Books`), not this one. They render unresolved on purpose. **Do not create local stubs for them.**
-- This heading is `## Project wiki`, deliberately **not** `## Knowledge wiki` — the `tech-books-review` skill scans for the latter plus a `Vault:` path and would redirect book reviews at this vault.
 - Conventions: `wiki/meta/conventions.md`. Operation history: `wiki/log.md` (append-only, newest first).

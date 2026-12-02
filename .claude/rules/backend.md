@@ -25,7 +25,7 @@ Scope, never-render-a-disagreement and class_dashboard rules: `scope.md`. Full t
 
 - **No JSON endpoint is left; never add a `JsonResponse`** (not imported by `views.py`). A new dependent select = a view rendering a partial + a `path('ajax/...')` entry. Exactly two cascades: `load_course_sections` (type → nivel → sección) and `ajax_load_trimesters` (year → trimestre).
 - `load_course_sections` returns the **whole dependent block** `adminage/_course_dependents.html` (htmx allows one `hx-target`; an oob `<select>` would nest inside a wrapped `<option>`). `views.course_cascade_context()` feeds first paint and swap. (`hx-include` rule: `scope.md`.)
-- `ajax_load_trimesters`: `@role_required('professor')`, renders `mainapp/_trimester_options.html`, accepts `school_year` or `school_year_id`; option text must stay in step with `GradeForm.label_from_instance`; `GradeForm.__init__` honours `initial['school_year']` so it works with JS off.
+- `load_trimesters` (URL name `ajax_load_trimesters`): `@teacher_required`, renders `mainapp/_trimester_options.html`, accepts `school_year` or `school_year_id`; option text must stay in step with `GradeForm.label_from_instance`; `GradeForm.__init__` honours `initial['school_year']` so it works with JS off.
 - `MAIN_COURSES` (`forms.py`) defines valid levels (`Eso: 1-4`, `Bachillerato: 1-2`, `IB: 1-2`).
 
 ## Administrator flows
